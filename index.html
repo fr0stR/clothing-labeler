@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clothing Labeler: K‑Means and KNN from scratch</title>
+<meta name="description" content="A university project that labels the shape and colours of clothing photos with KNN and K‑Means, written from scratch in Python.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 4'%3E%3Cpath fill='%23161a22' d='M0 0h4v4H0z'/%3E%3Cpath fill='%23d95f8c' d='M1 1h1v1H1z'/%3E%3Cpath fill='%23e7b1c8' d='M2 1h1v1H2z'/%3E%3Cpath fill='%23fff' d='M1 2h1v1H1z'/%3E%3Cpath fill='%23e387aa' d='M2 2h1v1H2z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav wrap">
+  <a class="brand" href="#main">Clothing Labeler</a>
+  <nav aria-label="Main">
+    <a href="#colour">Colour</a><a href="#shape">Shape</a><a href="#search">Search</a><a href="#results">Results</a>
+  </nav>
+  <a class="btn small" data-demo>Live demo</a>
+</header>
+
+<main id="main">
+  <section class="hero wrap">
+    <div class="hero-text">
+      <h1>What is it, and what colour is it?</h1>
+      <p class="lead">A Python project that answers both questions for a clothing photo. K‑Means finds the colours and K‑Nearest Neighbours finds the shape. We wrote both algorithms from scratch in Python.</p>
+      <p class="actions"><a class="btn" data-demo>Try it with your own photo</a><a class="link" data-repo>Code on GitHub</a></p>
+      <p class="note">The demo runs on a free server, so its first load can take up to a minute.</p>
+    </div>
+    <div class="inspector" id="inspector">
+      <div class="pair">
+        <figure><img id="orig" class="px" width="60" height="80" alt=""><figcaption>Photo, 60 × 80 pixels</figcaption></figure>
+        <figure><canvas id="quant" class="px" width="60" height="80" role="img"></canvas><figcaption id="quantcap"></figcaption></figure>
+      </div>
+      <div class="bar" id="bar" role="img"></div>
+      <dl class="answer">
+        <div><dt>Shape</dt><dd id="a-shape"></dd></div>
+        <div><dt>Colours</dt><dd id="a-colours"></dd></div>
+      </dl>
+      <div class="picker" id="picker" role="group" aria-label="Choose a garment"></div>
+    </div>
+  </section>
+
+  <section id="colour" class="wrap split">
+    <div>
+      <h2>Colour: 4,800 pixels become a handful</h2>
+      <p>K‑Means treats every pixel as a point in red, green and blue. It groups nearby points and replaces each group with its average. Each average then gets one of 11 colour names.</p>
+      <p>The hard part is choosing K, the number of groups. The program adds groups one at a time and stops when the next one improves the fit by less than 20 %.</p>
+    </div>
+    <div class="panel">
+      <label class="slider" for="k"><span>Number of colours, K</span><output id="kout" for="k"></output></label>
+      <input id="k" type="range" min="2" max="8" step="1">
+      <p class="note" id="knote" aria-live="polite"></p>
+      <ul class="chips-list" id="palette"></ul>
+    </div>
+  </section>
+
+  <section id="shape" class="band">
+    <div class="wrap">
+      <h2>Shape: ask the seven most similar photos</h2>
+      <p class="measure">KNN turns the photo to grey, compares it pixel by pixel with 2,105 labelled photos and lets the closest seven vote.</p>
+      <ol class="neighbours" id="neighbours"></ol>
+      <p class="verdict" id="verdict" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section id="search" class="wrap">
+    <h2>Both labels together make a search engine</h2>
+    <p class="measure">These are the 851 test photos, searched only by the labels the algorithms gave them. A red corner marks a result that the real labels say is wrong.</p>
+    <div class="filters">
+      <div role="group" aria-label="Colour" id="f-colour"></div>
+      <div role="group" aria-label="Shape" id="f-shape"></div>
+    </div>
+    <p class="count" id="count" aria-live="polite"></p>
+    <ul class="grid" id="grid"></ul>
+  </section>
+
+  <section id="results" class="wrap">
+    <h2>How often it is right</h2>
+    <div class="split top">
+      <div>
+        <p><strong class="big">89.2 %</strong> of the 851 test photos get the right shape, with raw pixels, Manhattan distance and K = 7.</p>
+        <p>Just over half of the 92 mistakes mix up flip-flops, sandals and heels, which look alike in a small grey photo. Of 94 sandals, 18 were taken for flip-flops.</p>
+        <p>Colour is harder, because a photo can have several right answers. The best score on the test photos is an F1 of <strong>52.1 %</strong>. On a separate set of 180 photos, cropping away the background raised the best F1 from 58.3 % to 68.0 %.</p>
+      </div>
+      <div class="scroll"><table class="cm" id="cm"><caption class="sr">Real shape against predicted shape, in number of photos</caption></table><p class="note">Real shape in rows, predicted shape in columns. Number of photos.</p></div>
+    </div>
+  </section>
+
+  <section class="dark">
+    <div class="wrap split">
+      <h2>The first version scored 100 %. That was the bug.</h2>
+      <div>
+        <p>In one of our first tests, the photos used to check KNN were also in its training data. Each photo found itself as its nearest neighbour, so the score was perfect and meant nothing.</p>
+        <p>The main test set had a milder form of the same problem: 223 of the training photos also appeared in it. We removed them and ran everything again.</p>
+        <dl class="fix"><div><dt>Best result before</dt><dd>92.1 %</dd></div><div><dt>Best result after</dt><dd>89.2 %</dd></div></dl>
+        <p>The lower number is the one we stand by. The <a data-repo="/blob/main/docs/REPORT.md#7-evaluation-corrections-errata">report explains the correction</a> in full.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap split limits">
+    <h2>What it still gets wrong</h2>
+    <ul>
+      <li><strong>White backgrounds count as white.</strong> Search for white and all 851 photos match, because every photo has a white background.</li>
+      <li><strong>It expects catalogue photos.</strong> One item, centred, on a plain background. A street photo will confuse it.</li>
+      <li><strong>The settings were picked on the test photos.</strong> K = 7 with Manhattan distance was the best of 27 combinations, so 89.2 % is slightly optimistic.</li>
+    </ul>
+  </section>
+
+  <section class="wrap end">
+    <h2>Try it with your own photo</h2>
+    <p class="actions"><a class="btn" data-demo>Open the live demo</a><a class="link" data-repo>Code on GitHub</a><a class="link" data-repo="/blob/main/docs/REPORT.md">Full report</a></p>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p>Group project for the Artificial Intelligence course at Universitat Autònoma de Barcelona, 2025, by Josep Montoro Pascual, Alejandro Zorrilla Bejarano and Roger Salcedo Roquet.</p>
+  <p>Algorithms in Python with NumPy and SciPy. Demo with FastAPI and React. Photos from <a href="https://www.kaggle.com/datasets/paramaggarwal/fashion-product-images-small">Fashion Product Images (Small)</a> by Param Aggarwal.</p>
+</footer>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
